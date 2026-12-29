@@ -35,7 +35,7 @@ Use this guide once per independent log. Everyone working on the same log uses t
 1. Open the link in Safari or Chrome on a phone. Add it to the home screen, launch the shortcut and enter the code. Internet access is required.
 2. Add a machine if needed. Check the default meter unit for its fuel type. Off Road uses hours and Road or Truck uses kilometres.
 3. Record one genuine fill. Check the date, machine and litres in **Fuel Log** and confirm the same entry appears on a second phone using the same link. Avoid fictional test entries in a live log.
-4. Tap **Help**, select a topic and tap **Close**. Check that an unfinished entry is preserved. The built-in guide covers 1.6.4. Operators can also use the [1.6.3 PDF guide](docs/Fuel-Log-Help-v1.6.3.pdf) for deliveries, closing dips, corrections and quarterly reporting.
+4. Tap **Help**, select a topic and tap **Close**. Check that an unfinished entry is preserved. The built-in guide covers 1.6.4. Operators can also use the [1.6.4 PDF guide](docs/Fuel-Log-Help-v1.6.4.pdf) for deliveries, closing dips, corrections and quarterly reporting.
 
 ## Upgrade an existing log
 
