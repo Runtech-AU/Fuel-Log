@@ -1,5 +1,5 @@
 /*
-FUEL LOG 1.6.3  |  Portable installer for Google Sheets  |  Australia
+FUEL LOG 1.6.4  |  Portable installer for Google Sheets  |  Australia
 
 INSTALL ONCE PER INDEPENDENT LOG
 1. On a computer, sign in as the intended owner. Open https://sheets.new
@@ -28,7 +28,7 @@ INSTALL ONCE PER INDEPENDENT LOG
    If a save is unconfirmed, retry unchanged in the same window. After
    reopening, check the sheet before resubmitting to avoid a duplicate.
 
-UPGRADE FROM 1.3, 1.4, 1.5.x OR 1.6.0–1.6.2
+UPGRADE FROM 1.3, 1.4, 1.5.x OR 1.6.0–1.6.3
 Replace Code.gs, save, then edit the existing web app deployment and choose
 New version. Do not rerun setup. Refresh open phones. Reserve Fuel Log F:G
 for Reading and Unit. Empty columns are labelled automatically on first fill.
@@ -44,7 +44,12 @@ Classify earlier fills separately in Fuel Log E after reviewing past use.
 Update the existing deployment using Manage deployments > Edit > New version.
 New installations run initialiseFuelLog only.
 
+RELEASE CHECKLIST
+For every revision update FUEL_VERSION, this heading, the affected topics
+in helpMarkup_ and the releaseNotes_ entry for that version. Run
+checkFuelHelp before deployment. Open Help and verify changed workflows.
 OPERATION
+- Help opens the embedded guide without leaving the current entry.
 - Recent fills shows the saved type per fill. O = Off Road, R = Road,
   T = Truck and a dash means unclassified.
 - Choose fuel type once when creating a machine. Older machines with no
@@ -266,6 +271,128 @@ function stockAction_(book,action,data){
   const history=rows.filter(r=>r[0] instanceof Date&&typeof r[1]==='number').reverse().sort((a,b)=>b[0]-a[0]).slice(0,20).map(r=>[Utilities.formatDate(r[0],zone,'dd/MM/yyyy'),r[1],dip?String(r[7]||''):(typeof r[2]==='number'?'$'+(r[1]*r[2]).toFixed(2):'Unpriced')]);
   return {history,remaining:remainingFuel_(book)};
 }
+const FUEL_VERSION = '1.6.4';
+function releaseNotes_(){
+ return {
+  '1.6.4':'Help is now built in. Use the topic index and close the guide to continue an unfinished entry.',
+  '1.6.3':'Tank dips can restore missing formulas in empty reconciliation cells.'
+ }[FUEL_VERSION];
+}
+function checkFuelHelp(){
+ const guide=helpMarkup_();
+ if(!releaseNotes_() || !releaseNotes_().trim())throw Error('Add release notes and review Help for '+FUEL_VERSION);
+ for(let i=1;i<=7;i++){
+  if(!guide.includes('id="p'+i+'"')||!guide.includes('href="#p'+i+'"'))throw Error('Missing Help topic '+i);
+ }
+ if(!guide.includes(releaseNotes_())||!guide.includes('What’s new in '+FUEL_VERSION))throw Error('Help version mismatch');
+ console.log('Help checked for '+FUEL_VERSION);
+}
+function helpMarkup_(){
+ const release=releaseNotes_() || 'The guide has not yet been reviewed for this revision.';
+ return `<style>
+*{box-sizing:border-box}:host{margin:0;background:#edf4f1;color:#193731;font:16px/1.45 Arial,sans-serif}section{max-width:850px;margin:18px auto;padding:4%;background:white;border-top:5px solid #00654e}header,footer{display:flex;justify-content:space-between;font-weight:bold;font-size:.8em;letter-spacing:.08em;color:#00654e}footer{margin-top:24px;border-top:1px solid #aacbc0;padding-top:10px}h1{font-size:2em;line-height:1.1;margin:.65em 0 .22em;color:#073e33}h2{font-size:1.28em;margin:1em 0 .4em;color:#00654e}p,ol{margin:.55em 0}ol{padding-left:1.6em}li{padding-left:.35em;margin:.42em 0}li::marker{font-weight:bold;color:#00654e}aside{background:#fff4d9;border-left:4px solid #d59c28;padding:.8em 1em;margin:1em 0;color:#453820}table{border-collapse:collapse;width:100%;font-size:.96em}td,th{text-align:left;vertical-align:top;padding:.57em .7em;border-bottom:1px solid #cfdfda}th{background:#00654e;color:white}td:first-child{font-weight:bold;width:25%}tr:nth-child(odd){background:#eef6f2}a{color:#00654e}nav{display:grid;grid-template-columns:1fr 1fr;gap:.5em}nav a{padding:.65em;background:#edf6f1;font-weight:bold}small{font-size:.98em;color:#47635d}
+@media screen and (max-width:680px){:host{font-size:15px}section{margin:0 auto 16px;padding:20px 14px}nav{grid-template-columns:1fr}table,tbody,tr,td{display:block}tr:first-child{display:none}td:first-child{width:100%;background:#e2f0eb}td:before{content:attr(data-label) " · ";font-weight:bold;color:#00654e}td:first-child:before{content:''}h1{font-size:1.8em}}
+</style>
+<section id="p1"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Quick start</h1><small>One shared tank per log • Internet required • Adelaide dates</small><aside><b>What’s new in ${FUEL_VERSION}</b><br>${release}</aside>
+<h2>Open the shared log</h2><ol>
+<li>Open the farm’s web link ending in <b>/exec</b> in Safari or Chrome. Use the same link on every phone that records fuel for this tank. Add it to your home screen for quick access.</li>
+<li>Enter the <b>Access code</b> and tap <b>Open log</b>. Tick <b>Remember on this device</b> only on a trusted phone. On a shared device, tap <b>Sign out</b> when finished.</li></ol>
+<h2>Choose the right action</h2><table>
+<tr><th data-label="What happened?">What happened?</th><th data-label="Open this screen">Open this screen</th><th data-label="What to enter">What to enter</th></tr>
+<tr><td data-label="What happened?">You filled a tractor, truck or vehicle from the tank.</td><td data-label="Open this screen">Machine fill</td><td data-label="What to enter">Litres taken out. Choose the machine and tap <b>Log fuel</b>.</td></tr>
+<tr><td data-label="What happened?">A supplier filled the bulk tank.</td><td data-label="Open this screen">Bulk delivery</td><td data-label="What to enter">Litres received. Add the price and reference if available.</td></tr>
+<tr><td data-label="What happened?">You measured the tank at the end of the day.</td><td data-label="Open this screen">Tank dip</td><td data-label="What to enter">Actual litres left after all movements. Save once per date.</td></tr>
+<tr><td data-label="What happened?">You need totals or a quarterly PDF.</td><td data-label="Open this screen">Reports</td><td data-label="What to enter">Choose a period and a date within it.</td></tr></table><aside><b>Check before leaving the pump.</b> Wait for the saved message. Check the machine, date and litres in the recent list. If the save is uncertain, see page 5 before entering it again.</aside>
+<p>Tap <b>Help</b> from any screen. Choose a topic below or scroll. Tap <b>Close</b> to return to your entry.</p>
+<h2>Find a task</h2><nav><a href="#p2">02 &nbsp; Machine fills</a><a href="#p3">03 &nbsp; Bulk deliveries and tank dips</a><a href="#p4">04 &nbsp; Reports and PDF export</a><a href="#p5">05 &nbsp; Sync and troubleshooting</a><a href="#p6">06 &nbsp; Spreadsheet reference</a><a href="#p7">07 &nbsp; Setup and access</a></nav></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>01 / 07</span></footer></section>
+<section id="p2"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Machine fills</h1><small>Record fuel taken from the bulk tank and identify the machine that used it.</small>
+<h2>Add a machine once</h2><ol>
+<li>Open <b>Machine fill → Machine → + Add machine</b>. An empty log opens in add mode automatically.</li>
+<li>Enter a clear <b>New machine name</b>, such as Tractor 2. Start with a letter or number and use up to 80 characters. Check the list first to avoid two names for one machine.</li>
+<li>Choose <b>Fuel type</b> and tap <b>Add machine</b>. The app selects the machine. Continue below to record the litres.</li></ol>
+<h2>Log a fill</h2><ol>
+<li>Check <b>Date</b> and select the machine. For an older machine with no type, choose one when prompted. The app saves that choice for future fills.</li>
+<li>Optionally enter the current <b>Odometer / hours</b> reading. Check <b>Unit</b>. You can switch between <b>km</b> and <b>Hours</b> for this fill. Leave the reading blank if unknown.</li>
+<li>Enter <b>Fuel quantity (L)</b> greater than zero, with up to three decimal places. Tap <b>Log fuel</b> and wait for the saved message.</li>
+<li>Check <b>Recent fills</b>. The last 50 log rows appear in reverse entry order. A backdated fill can appear at the top. The reading appears under the machine when supplied.</li></ol>
+<h2>Read the Type column</h2><table>
+<tr><th data-label="Type">Type</th><th data-label="Fuel type">Fuel type</th><th data-label="Default meter unit">Default meter unit</th></tr>
+<tr><td data-label="Type">O</td><td data-label="Fuel type">Off Road</td><td data-label="Default meter unit">Hours</td></tr>
+<tr><td data-label="Type">R</td><td data-label="Fuel type">Road</td><td data-label="Default meter unit">km</td></tr>
+<tr><td data-label="Type">T</td><td data-label="Fuel type">Truck</td><td data-label="Default meter unit">km</td></tr>
+<tr><td data-label="Type">–</td><td data-label="Fuel type">Unclassified</td><td data-label="Default meter unit">Review the original entry in Fuel Log column E.</td></tr></table><aside><b>Example</b> · A tractor shows 3,482.6 hours and takes 125 L. Enter <b>3482.6</b> in the reading field, select <b>Hours</b> and enter <b>125</b> in Fuel quantity. Only the 125 L counts towards usage.</aside>
+<p>Fuel type is the reporting category. Changing a machine’s type in Sheets affects future fills. Existing fills keep the type saved at the time.</p></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>02 / 07</span></footer></section>
+<section id="p3"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Bulk deliveries and tank dips</h1><small>A delivery records fuel coming in. A closing dip measures what is left.</small>
+<h2>Record a delivery</h2><ol>
+<li>Open <b>Bulk delivery</b>. Check <b>Delivery date</b> and enter <b>Delivered (L)</b> from the docket. Use today or a past date and a quantity above zero.</li>
+<li>If known, enter <b>Price per litre</b> in AUD, up to four decimal places. Use the same GST basis as other deliveries. Check the cost preview. For example, 2,000 L at $1.8500/L costs $3,700.</li>
+<li>Add <b>Supplier / reference</b> if available and tap <b>Save delivery</b>. Check <b>Recent deliveries</b> for the date, litres and cost. A blank price shows as <b>Unpriced</b>. Add it later in Sheets.</li></ol>
+<h2>Take a closing dip</h2><ol>
+<li>Wait until all fills and deliveries for the day are complete. Open <b>Tank dip</b> and select the <b>Closing date</b>. Only one closing reading is allowed per date, up to today.</li>
+<li>Enter <b>Measured tank level (L)</b>. Use the actual litres remaining, including zero for an empty tank. Add optional <b>Notes</b>, then tap <b>Save tank dip</b>.</li>
+<li>Confirm the reading in <b>Recent dips</b>. Both stock lists show up to 20 entries by date. Notes and supplier references accept up to 180 characters and cannot begin with an equals sign.</li></ol>
+<h2>Understand the tank balance</h2>
+<p>The first closing dip sets the baseline. <b>Est. Remaining fuel</b> uses the latest closing dip plus later deliveries minus later machine fills through today. The dip already includes everything on its date. A delivery alone cannot establish a balance.</p><table>
+<tr><th data-label="Example movement">Example movement</th><th data-label="Tank position">Tank position</th></tr>
+<tr><td data-label="Example movement">Monday closing dip</td><td data-label="Tank position">10,000 L measured</td></tr>
+<tr><td data-label="Example movement">Tuesday delivery of 2,000 L less 750 L used</td><td data-label="Tank position">11,250 L expected</td></tr>
+<tr><td data-label="Example movement">Tuesday closing dip of 11,100 L</td><td data-label="Tank position">−150 L variance</td></tr></table><aside><b>The next estimate starts at 11,100 L.</b> Variance equals measured minus expected. A negative result means less fuel than expected. Check dates, dockets, missing fills and the measurement before drawing conclusions.</aside></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>03 / 07</span></footer></section>
+<section id="p4"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Reports and PDF export</h1><small>Use the phone for period totals and Google Sheets for a single-machine filter.</small>
+<h2>Review usage on screen</h2><ol>
+<li>Open <b>Reports</b>. Under <b>Period</b>, choose <b>Weekly</b> (Monday to Sunday), <b>Monthly</b> (calendar month) or <b>BAS quarter</b>.</li>
+<li>Set <b>Any date in the period</b>. Check the displayed start and end dates. Tap <b>Refresh report</b> to pick up recent changes.</li>
+<li>Review <b>Bulk deliveries</b> for dates, references and litres received. <b>Usage by type</b> totals Road, Off Road, Truck and Unclassified. <b>By machine</b> groups litres by machine and saved type. One machine can appear under more than one type.</li></ol><aside><b>Delivered and used are separate totals.</b> Fuel received can remain in the tank for a later period. The remaining fuel figure is the current estimate, even when reviewing an earlier period.</aside>
+<h2>Save a BAS quarter PDF</h2><ol>
+<li>Select <b>BAS quarter</b> so the screen matches the export. Pick a date in the required quarter and check the quarter shown below the export button.</li>
+<li>Tap <b>Export BAS quarter PDF</b>. Wait for <b>PDF ready</b>, then tap <b>Download PDF</b>. If a preview opens, use the device’s save or share menu to save a copy.</li>
+<li>Check the dates and all three sections in order. <b>Bulk fills</b> includes supplier references, litres, AUD/L and cost. <b>Quarterly summary</b> lists litres by type and total used. <b>Machine breakdown</b> shows litres by machine and type.</li></ol><table>
+<tr><th data-label="BAS quarter">BAS quarter</th><th data-label="Months">Months</th><th data-label="Example for 2026–27">Example for 2026–27</th></tr>
+<tr><td data-label="BAS quarter">Q1</td><td data-label="Months">July – September</td><td data-label="Example for 2026–27">1 Jul – 30 Sep 2026</td></tr>
+<tr><td data-label="BAS quarter">Q2</td><td data-label="Months">October – December</td><td data-label="Example for 2026–27">1 Oct – 31 Dec 2026</td></tr>
+<tr><td data-label="BAS quarter">Q3</td><td data-label="Months">January – March</td><td data-label="Example for 2026–27">1 Jan – 31 Mar 2027</td></tr>
+<tr><td data-label="BAS quarter">Q4</td><td data-label="Months">April – June</td><td data-label="Example for 2026–27">1 Apr – 30 Jun 2027</td></tr></table><aside><b>Every PDF covers all machines for one quarter</b>, even from Weekly or Monthly. Missing delivery prices make the cost total <b>Incomplete</b>. Review unclassified fills and missing prices, then export again. Fuel Log does not calculate tax credits.</aside></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>04 / 07</span></footer></section>
+<section id="p5"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Sync and troubleshooting</h1><small>Check whether a record already exists before trying another save.</small>
+<h2>If a save is unconfirmed</h2><ol>
+<li>Keep the same window open. Restore the internet connection. If the app says <b>Save unconfirmed</b>, retry without changing any fields in that window. The app reuses the entry ID to guard against a duplicate.</li>
+<li>If you closed or reloaded the page, check the recent list and ask an administrator to verify the original sheet before resubmitting. Check the date, machine or reference and litres.</li>
+<li>If the record exists, leave it in place. If it is wrong, correct the original row using page 6. Only submit a fresh entry if the original is missing.</li></ol>
+<h2>Check the connection</h2>
+<p>The active screen checks for updates every minute while visible and when you return to it. Tap <b>Refresh</b> beside a recent list or <b>Refresh report</b> in Reports. Check the update time on the recent list. If another phone differs, confirm both use the same link.</p><table>
+<tr><th data-label="What you see">What you see</th><th data-label="What to do">What to do</th></tr>
+<tr><td data-label="What you see">Invalid access code</td><td data-label="What to do">Check the link and ask for the current code. A replacement code signs phones out on their next request. Browser privacy settings may clear a remembered code.</td></tr>
+<tr><td data-label="What you see">Busy or Sync failed</td><td data-label="What to do">Wait briefly, check reception and refresh. For an uncertain save, follow the steps above.</td></tr>
+<tr><td data-label="What you see">Machine already exists</td><td data-label="What to do">Choose it from the list. Ask the administrator to correct its type in Machines if necessary.</td></tr>
+<tr><td data-label="What you see">No remaining fuel figure</td><td data-label="What to do">Check for a valid closing dip and a numeric Dashboard B14 result. Refresh the phone.</td></tr>
+<tr><td data-label="What you see">Closing dip already exists</td><td data-label="What to do">Check Recent dips. Correct the existing row in Tank Reconciliation if needed.</td></tr>
+<tr><td data-label="What you see">Dip not saved or a C:G error</td><td data-label="What to do">Check Recent dips first. Versions 1.6.3 and later restore missing formulas in blank cells on the target row. An administrator should check the indicated cells, headings A4:H4 and permissions before retrying.</td></tr>
+<tr><td data-label="What you see">PDF unavailable</td><td data-label="What to do">Check the date and connection. Refresh the report and export again. Wait for the download link.</td></tr></table></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>05 / 07</span></footer></section>
+<section id="p6"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Spreadsheet reference</h1><small>Administrator guide • Eight tabs in the shared Google Sheets workbook</small>
+<h2>Correct an entry at its source</h2>
+<p>Find the original row by date, name or reference and litres. Edit only the relevant input cells. Refresh the phone and check the affected report. Preserve tab names, column order, formulas and hidden entry IDs.</p><table>
+<tr><th data-label="Data tab">Data tab</th><th data-label="Fields to use">Fields to use</th></tr>
+<tr><td data-label="Data tab">Machines</td><td data-label="Fields to use">From row 2, <b>A</b> holds the machine name and <b>B</b> the future fuel type. Use consistent names. Earlier fills keep their saved values.</td></tr>
+<tr><td data-label="Data tab">Fuel Log</td><td data-label="Fields to use">From row 2, <b>A</b> date, <b>B</b> machine, <b>C</b> litres, <b>E</b> saved type, <b>F</b> reading and <b>G</b> unit (h or km). Review unclassified rows individually. Leave hidden <b>D</b> intact.</td></tr>
+<tr><td data-label="Data tab">Bulk Deliveries</td><td data-label="Fields to use">From row 5, <b>A</b> date, <b>B</b> litres, <b>C</b> AUD/L and <b>E</b> reference. Cost in <b>D</b> calculates automatically. Leave <b>F</b> for mobile IDs.</td></tr>
+<tr><td data-label="Data tab">Tank Reconciliation</td><td data-label="Fields to use">From row 5, <b>A</b> closing date, <b>B</b> measured litres and <b>H</b> notes. <b>C–G</b> calculate previous dip date, deliveries, usage, expected level and variance. Leave <b>I</b> for mobile IDs.</td></tr></table>
+<h2>Choose a reporting tab</h2><table>
+<tr><th data-label="Report tab">Report tab</th><th data-label="What it shows">What it shows</th></tr>
+<tr><td data-label="Report tab">Dashboard</td><td data-label="What it shows">Usage today, this week, month and financial year to date, total use, last delivery and use since then including the whole delivery day. Also shows last dip, balance, daily average over up to 30 calendar days and estimated days left at that rate, with no reserve. Purchases include year-to-date litres and cost, all-time spend and unpriced count. Spend excludes missing prices.</td></tr>
+<tr><td data-label="Report tab">Summary</td><td data-label="What it shows">Monthly litres by machine, newest month first.</td></tr>
+<tr><td data-label="Report tab">Machine Consumption</td><td data-label="What it shows">Set <b>B3</b> to a calendar year for January–December litres, annual totals and the all-machines row.</td></tr>
+<tr><td data-label="Report tab">Fuel Reports</td><td data-label="What it shows">Set <b>B2</b> to the July starting year, e.g. 2026 for 2026–27. Choose a machine in <b>D2</b> or clear it for all. Compare quarters, months and weeks by type. Weeks stop at financial year boundaries. Highlighted column G flags unclassified litres.</td></tr></table></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>06 / 07</span></footer></section>
+<section id="p7"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Setup and access</h1><small>Owner guide • Use a separate installation for each independent bulk tank.</small>
+<h2>Set up a new log</h2><ol>
+<li>Sign in as the intended owner on a computer. Create a blank Google spreadsheet with one empty tab. Name it and keep sharing restricted.</li>
+<li>Open <b>Extensions → Apps Script</b>. Replace all of <b>Code.gs</b> with the complete Fuel Log ${FUEL_VERSION} installer text. Save. Select <b>initialiseFuelLog</b>, click <b>Run</b> and review the permissions. Authorise only if you trust the script.</li>
+<li>Wait for <b>Execution completed</b>. Reload the spreadsheet, check the eight tabs on page 6 and select <b>Fuel app → Show access code</b>.</li>
+<li>In Apps Script, select <b>Deploy → New deployment → gear → Web app</b>. Choose <b>Execute as Me</b>. For access without Google sign-in, choose <b>Anyone</b> only if available and permitted. Click <b>Deploy</b>.</li>
+<li>Give trusted operators the web app URL ending in <b>/exec</b> and the code. Verify a real entry in its sheet and on a second phone. A separate installation starts empty with its own URL and code.</li></ol><aside><b>Keep the link and code private.</b> Anyone with both can submit entries, read recent records and export prices and references. Limit spreadsheet editing to trusted administrators. Use <b>Fuel app → Replace access code</b> and confirm to revoke the old code. Give the new code to current operators.</aside>
+<h2>Update an existing installation to ${FUEL_VERSION}</h2>
+<p><b>Versions 1.3, 1.4, 1.5.x and 1.6.0–1.6.3</b> · Check Fuel Log F:G are free or already labelled Reading and Unit. Move unrelated data first. Replace Code.gs and save. Empty headers are added on the first fill.</p>
+<p><b>Version 1.2 only</b> · Check Machines B and Fuel Log E are empty. Replace Code.gs, save and run <b>upgradeFuelLog</b> once. Assign machine types in Machines B. Review earlier fills separately in Fuel Log E.</p>
+<p><b>For both paths</b> · Use <b>Deploy → Manage deployments → Edit → New version → Deploy</b> to retain the existing link. Refresh open phones. Never rerun initialiseFuelLog on an existing log.</p>
+<p>If a stock sheet has no spare rows, extend it before retrying. For reference-column errors, check the reserved mobile ID columns on page 6. Preserve existing IDs.</p></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>07 / 07</span></footer></section>`;
+}
 function page_(){return `<!doctype html><html lang="en-AU"><head><style>
 *{box-sizing:border-box}body{background:#eff5f2;color:#15372e;font:16px system-ui;margin:0}main{max-width:570px;margin:auto;padding:18px}
 header,section>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -295,7 +422,19 @@ nav button[aria-pressed=true]{background:#00694e;color:white}
 #recentFills .machineCell{overflow-wrap:anywhere}
 @media(max-width:440px){#fuel>section:last-child{padding:14px 10px}#recentFills{font-size:13px}}
 @media(max-width:355px){#recentFills{font-size:12px}#recentFills .litresCol{width:5em}}
-</style></head><body><main><header><h1>Fuel Log</h1><button class="alt" id="exit" hidden>Sign out</button></header>
+header h1{margin-right:auto}
+#guide{padding:0;border:0;width:min(96vw,880px);max-width:100%;height:94vh;height:94dvh;max-height:98%;border-radius:14px;background:#edf4f1;color:inherit;overflow:hidden}
+#guide[open]{display:flex;flex-direction:column}
+#guide::backdrop{background:#08291fc2}
+#guideBar{display:flex;align-items:center;gap:10px;background:#00654e;color:white;padding:8px 12px}
+#guideBar strong{margin-right:auto}
+#guideBody{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;overflow-wrap:anywhere}
+body:has(#guide[open]){overflow:hidden}
+@media(max-width:360px){header h1{font-size:23px}header{gap:5px}}
+</style></head><body>
+<dialog id="guide" aria-labelledby="guideTitle"><div id="guideBar"><strong id="guideTitle">Help · v${FUEL_VERSION}</strong><button type="button" class="alt" id="guideIndex">Index</button><button type="button" class="alt" id="guideClose" autofocus>Close</button></div><div id="guideBody" tabindex="0"></div></dialog>
+<template id="guideContent">${helpMarkup_()}</template>
+<main><header><h1>Fuel Log</h1><button type="button" class="alt" id="guideOpen" aria-haspopup="dialog">Help</button><button class="alt" id="exit" hidden>Sign out</button></header>
 <p id="estimate" hidden aria-live="polite" style="font-size:17px">Est. Remaining fuel: <strong id="balance" style="color:#c40000;font-size:21px;font-weight:800"></strong>L</p>
 <p id="message" role="status">Enter the farm access code.</p>
 <section id="gate"><form id="login"><label>Access code<input id="code" required type="password" autocomplete="current-password"></label>
@@ -358,6 +497,21 @@ function showEstimate(v){
 function note(t){el('message').textContent=t}
 let kind='fill',stockKey='',stockId='';
 const sd=el('stockDay'),sq=el('stockQty'),sp=el('price'),st=el('detail');
+{
+ const dialog=el('guide'),body=el('guideBody'),root=body.attachShadow({mode:'open'});
+ root.append(el('guideContent').content.cloneNode(true));
+ const index=()=>{body.scrollTop=0;body.focus({preventScroll:true})};
+ el('guideOpen').onclick=()=>{dialog.showModal();body.scrollTop=0};
+ el('guideClose').onclick=()=>dialog.close();
+ el('guideIndex').onclick=index;
+ root.addEventListener('click',event=>{
+  const link=event.target.closest('a[href^="#"]');
+  if(!link)return;
+  event.preventDefault();
+  const target=root.getElementById(link.hash.slice(1));
+  if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}
+ });
+}
 const buttons=document.querySelectorAll('nav button');
 function total(){
  el('cost').textContent=kind==='delivery'&&sq.value&&sp.value?'Delivery cost '+(Number(sq.value)*Number(sp.value)).toLocaleString('en-AU',{style:'currency',currency:'AUD'}):''
@@ -394,9 +548,9 @@ function stockCall(save,quiet=false){
   if(k!==stockKey){stockId=crypto.randomUUID();stockKey=k}
   data.id=stockId;
  }
- busy=true;el('fields').disabled=save;document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ busy=true;el('fields').disabled=save;document.querySelectorAll('main button:not(#guideOpen)').forEach(b=>b.disabled=true);
  if(!quiet)note(save?'Saving…':'Updating…');
- const finish=()=>{busy=false;el('fields').disabled=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)};
+ const finish=()=>{busy=false;el('fields').disabled=false;document.querySelectorAll('main button:not(#guideOpen)').forEach(b=>b.disabled=false)};
  google.script.run.withFailureHandler(()=>{
   showEstimate(null);
   finish();el('stockTime').textContent='Sync failed';note(save?'Save unconfirmed. Retry unchanged or check Sheets.':'Cannot refresh. Check your connection.')
@@ -421,9 +575,9 @@ el('exit').onclick=signout;
 function call(action,data={},quiet=false){
  if(busy)return;
  if(action==='save'||action==='add'){m.disabled=cat.disabled=reading.disabled=unit.disabled=true}
- busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ busy=true;document.querySelectorAll('main button:not(#guideOpen)').forEach(b=>b.disabled=true);
  if(!quiet)note(action==='save'?'Saving…':'Connecting…');
- function done(){busy=false;m.disabled=false;reading.disabled=unit.disabled=m.value==='add';cat.disabled=el('catLabel').hidden;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ function done(){busy=false;m.disabled=false;reading.disabled=unit.disabled=m.value==='add';cat.disabled=el('catLabel').hidden;document.querySelectorAll('main button:not(#guideOpen)').forEach(b=>b.disabled=false)}
  google.script.run.withFailureHandler(()=>{
   showEstimate(null);
  done();el('sync').textContent='Sync failed';
@@ -513,7 +667,7 @@ function report(){
  }).fuelRequest(el('code').value.trim(),'usage',{date:rd.value,period:period.value})
 }
 rd.oninput=period.onchange=el('reloadReport').onclick=()=>{resetPdf();report()};
-function update(){if(ready&&!document.hidden){if(kind==='reports')return report();sd.max=today();if(kind==='fill')call('read',{},true);else stockCall(false,true)}}
+function update(){if(!el("guide").open&&ready&&!document.hidden){if(kind==='reports')return report();sd.max=today();if(kind==='fill')call('read',{},true);else stockCall(false,true)}}
 setInterval(update,60000);document.addEventListener('visibilitychange',update);
 try{const v=localStorage.getItem('fuelAccess');if(v){el('remember').checked=true;el('code').value=v;call('read')}}catch(e){}
 </script></body></html>`}
