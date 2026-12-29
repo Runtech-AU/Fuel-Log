@@ -1,4 +1,4 @@
-# How to install Fuel Log 1.6.4
+# How to install Fuel Log 1.6.5
 
 Use this guide once per independent log. Everyone working on the same log uses the same web app link. For a second business or independent log, start with another blank spreadsheet and repeat the installation.
 
@@ -23,10 +23,20 @@ Use this guide once per independent log. Everyone working on the same log uses t
 
 3. In the spreadsheet, select **Fuel app → Show access code**. Store the generated code privately. Limit spreadsheet editing to trusted administrators.
 
+## Connect feedback to GitHub
+
+Fuel Log 1.6.5 adds an external request permission for GitHub. The owner should run **checkFuelHelp** from the editor and review Google's permissions before deploying. Existing logs keep their data and access code. Without a token, the form reports that feedback is disconnected. All fuel functions remain independent of the token.
+
+1. Use this integration only in an owner-controlled project. Every script editor can access Script Properties. Never place a Runtech credential in a customer-controlled copy. Keep the repository private and enable Issues in **Runtech-AU/Fuel-Log**.
+2. An authorised GitHub owner creates a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with an expiry. Select **Runtech-AU** as resource owner, **Only select repositories → Fuel-Log**, and **Repository permissions → Issues → Read and write**. Leave other optional permissions off. Complete organisation approval if required.
+3. In Apps Script open **Project Settings → Script Properties → Add script property**. Name it `FUEL_FEEDBACK_TOKEN`, paste the token as the value and save. Keep existing properties. Never send the token through chat, Git, email, a form or a sheet. Replace the property before expiry or delete it and revoke the token to disconnect.
+4. After deployment, sign in and open **Help → Send feedback**. With approval, submit one clearly labelled test. Check the returned number against the private issue, verify the title prefix, text and version, then close the test issue. No operator GitHub login is required. The token owner appears as the author. Operators sharing a code cannot be individually identified.
+5. For a rejected submission, check token expiry, permissions, repository access, Issues and rate limits. For an uncertain result, check GitHub before trying again. Unchanged retries in the same window reuse the request ID. The app keeps up to 80 recent request IDs with timestamps and issue numbers for duplicate checks, ignoring entries over a day old. It limits new reports to 10 per hour per installation. No offline queue is provided.
+
 ## 3. Publish the phone app
 
 1. Return to Apps Script. Select **Deploy → New deployment**. Beside **Select type**, click the gear and choose **Web app**.
-2. Enter a description such as Fuel Log 1.6.4. Set **Execute as** to **Me**.
+2. Enter a description such as Fuel Log 1.6.5. Set **Execute as** to **Me**.
 3. Under **Who has access**, choose the narrowest option that includes your operators. For phones without Google sign-in, choose **Anyone** only if available and permitted. Anyone with that URL can reach the sign-in screen. With the shared code they can also submit entries and export information including delivery prices and references.
 4. Click **Deploy** and copy the web app URL ending in **/exec**. Keep the link and code private. Send operators the link and provide the code separately.
 
@@ -35,7 +45,7 @@ Use this guide once per independent log. Everyone working on the same log uses t
 1. Open the link in Safari or Chrome on a phone. Add it to the home screen, launch the shortcut and enter the code. Internet access is required.
 2. Add a machine if needed. Check the default meter unit for its fuel type. Off Road uses hours and Road or Truck uses kilometres.
 3. Record one genuine fill. Check the date, machine and litres in **Fuel Log** and confirm the same entry appears on a second phone using the same link. Avoid fictional test entries in a live log.
-4. Tap **Help**, select a topic and tap **Close**. Check that an unfinished entry is preserved. The built-in guide covers 1.6.4. Operators can also use the [1.6.4 PDF guide](docs/Fuel-Log-Help-v1.6.4.pdf) for deliveries, closing dips, corrections and quarterly reporting.
+4. Tap **Help**, select a topic and tap **Close**. Check that an unfinished entry is preserved. The built-in guide covers 1.6.5. Operators can also use the [1.6.5 PDF guide](docs/Fuel-Log-Help-v1.6.5.pdf) for deliveries, closing dips, corrections and quarterly reporting.
 
 ## Upgrade an existing log
 
@@ -43,11 +53,11 @@ Back up the workbook and save the previous script first. Open Apps Script from t
 
 | Installed version | Steps before redeploying |
 | --- | --- |
-| 1.3, 1.4, 1.5.x or 1.6.0–1.6.3 | Replace all of Code.gs and save. No setup function is needed. The next fill labels empty meter columns. |
+| 1.3, 1.4, 1.5.x or 1.6.0–1.6.4 | Replace all of Code.gs and save. No setup function is needed. The next fill labels empty meter columns. |
 | 1.2 only | Confirm Machines B and Fuel Log E are empty and there is no Fuel Reports tab. Replace Code.gs, save and run **upgradeFuelLog** once. Assign machine types in Machines B. Review historical fills individually before classifying them in Fuel Log E. |
 | Earlier or unknown | Identify the installed version and sheet structure before changing the live project. These upgrade steps cover only the versions listed above. |
 
-Run **checkFuelHelp** and confirm the execution log reports “Help checked for 1.6.4”. Select **Deploy → Manage deployments**, select the existing web app and click **Edit**. Under **Version**, choose **New version** and click **Deploy**. This preserves the existing /exec link. Refresh the app on each phone and verify the next entry. To revert the code, edit that deployment and select the previous version. This does not undo spreadsheet changes.
+For 1.6.5, no sheet migration is required from 1.6.4. Review the new external request permission and [connect feedback](#connect-feedback-to-github) if required. Run **checkFuelHelp** and confirm the execution log reports “Help checked for 1.6.5”. Select **Deploy → Manage deployments**, select the existing web app and click **Edit**. Under **Version**, choose **New version** and click **Deploy**. This preserves the existing /exec link. Refresh the app on each phone and verify the next entry. To revert the code, edit that deployment and select the previous version. This does not undo spreadsheet changes.
 
 ## Troubleshooting
 

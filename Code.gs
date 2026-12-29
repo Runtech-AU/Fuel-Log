@@ -1,5 +1,5 @@
 /*
-FUEL LOG 1.6.4  |  Portable installer for Google Sheets  |  Australia
+FUEL LOG 1.6.5  |  Portable installer for Google Sheets  |  Australia
 
 INSTALL ONCE PER INDEPENDENT LOG
 1. On a computer, sign in as the intended owner. Open https://sheets.new
@@ -28,7 +28,7 @@ INSTALL ONCE PER INDEPENDENT LOG
    If a save is unconfirmed, retry unchanged in the same window. After
    reopening, check the sheet before resubmitting to avoid a duplicate.
 
-UPGRADE FROM 1.3, 1.4, 1.5.x OR 1.6.0–1.6.3
+UPGRADE FROM 1.3, 1.4, 1.5.x OR 1.6.0–1.6.4
 Replace Code.gs, save, then edit the existing web app deployment and choose
 New version. Do not rerun setup. Refresh open phones. Reserve Fuel Log F:G
 for Reading and Unit. Empty columns are labelled automatically on first fill.
@@ -43,6 +43,12 @@ be empty for the upgrade. Choose existing machine types in Machines B.
 Classify earlier fills separately in Fuel Log E after reviewing past use.
 Update the existing deployment using Manage deployments > Edit > New version.
 New installations run initialiseFuelLog only.
+
+OPTIONAL FEEDBACK
+See INSTALL.md before deploying. The owner must authorise external requests.
+Set FUEL_FEEDBACK_TOKEN in Script Properties only for installations authorised
+to send feedback to the private Runtech-AU/Fuel-Log repository.
+Never paste a token into source code or a spreadsheet.
 
 RELEASE CHECKLIST
 For every revision update FUEL_VERSION, this heading, the affected topics
@@ -140,9 +146,61 @@ function ensureMeter_(log){
  log.getRange('F2:F').setNumberFormat('#,##0.00#');
  return true
 }
+// Called only after fuelRequest has checked the shared access code.
+// Keep the destination fixed. Never return GitHub responses, headers or tokens.
+function submitFeedback_(data){
+  const bad={error:'Choose a category and enter a short title and details.'};
+  if(!data||!['bug','feature'].includes(data.kind)||typeof data.title!=='string'||typeof data.details!=='string'||
+     data.title.length>100||data.details.length>2500||typeof data.id!=='string'||!/^[a-f0-9-]{36}$/.test(data.id))return bad;
+  const title=data.title.trim().replace(/\s+/g,' '),details=data.details.trim();
+  if(!title||!details)return bad;
+  const props=PropertiesService.getScriptProperties();
+  const token=(props.getProperty('FUEL_FEEDBACK_TOKEN')||'').trim();
+  if(!token)return {error:'Feedback is not connected. Contact the log owner.'};
+  const text=title+'\n'+details,code=props.getProperty('code');
+  if(!code||text.toLowerCase().includes(code.toLowerCase())||text.includes(token)||/github_pat_|gh[pousr]_|script\.google\.com\/macros\//i.test(text))
+    return {error:'Remove access codes, private links or credentials before sending.'};
+  const lock=LockService.getScriptLock(),key='fuelFeedbackLog',now=Date.now();
+  const unknown={error:'Delivery unconfirmed. Ask the owner to check GitHub before sending again.'};
+  const recent=()=>JSON.parse(props.getProperty(key)||'[]').filter(x=>now-x.at<86400000);
+  if(!lock.tryLock(3000))return {error:'Busy. Try again shortly.'};
+  try{
+    const list=recent(),previous=list.find(x=>x.id===data.id);
+    if(previous)return previous.number?{number:previous.number}:unknown;
+    if(list.filter(x=>now-x.at<3600000).length>=10)return {error:'Feedback limit reached for this log. Try again in an hour.'};
+    props.setProperty(key,JSON.stringify([...list.slice(-79),{id:data.id,at:now}]));
+  }finally{lock.releaseLock()}
+  const category=data.kind==='bug'?'Bug':'Feature request';
+  // Indent operator text as plain code so markdown cannot embed images or issue commands.
+  const safeTitle=title.replace(/@/g,'＠');
+  const payload={title:'['+category+'] '+safeTitle,body:'Fuel Log v'+FUEL_VERSION+' · '+category+'\n\n    '+details.replace(/\r\n?|\n/g,'\n    ')};
+  let number=0,rejected=false;
+  try{
+    const result=UrlFetchApp.fetch('https://api.github.com/repos/Runtech-AU/Fuel-Log/issues',{
+      method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},
+      payload:JSON.stringify(payload),muteHttpExceptions:true,followRedirects:false
+    });
+    const status=result.getResponseCode();
+    if(status===201){
+      const n=JSON.parse(result.getContentText()).number;
+      if(Number.isSafeInteger(n)&&n>0)number=n;
+    }else rejected=[400,401,403,404,410,422,429].includes(status);
+  }catch(e){return unknown}
+  if(lock.tryLock(3000)){
+    try{
+      const list=recent(),item=list.find(x=>x.id===data.id);
+      if(item&&number)item.number=number;
+      props.setProperty(key,JSON.stringify(rejected?list.filter(x=>x.id!==data.id):list));
+    }finally{lock.releaseLock()}
+  }
+  if(number)return {number};
+  return rejected?{error:'GitHub declined this report. Contact the log owner and retry once resolved.'}:unknown;
+}
+
 function fuelRequest(code,action,data){
   const p=PropertiesService.getScriptProperties().getProperties();
   if(!p.code||code!==p.code)return {error:'Invalid access code.',denied:true};
+  if(action==='feedback')return submitFeedback_(data);
   if(action==='pdf'){
     const report=fuelRequest(code,'usage',{date:data.date,period:'quarter'});
     if(report.error)return report;
@@ -271,9 +329,10 @@ function stockAction_(book,action,data){
   const history=rows.filter(r=>r[0] instanceof Date&&typeof r[1]==='number').reverse().sort((a,b)=>b[0]-a[0]).slice(0,20).map(r=>[Utilities.formatDate(r[0],zone,'dd/MM/yyyy'),r[1],dip?String(r[7]||''):(typeof r[2]==='number'?'$'+(r[1]*r[2]).toFixed(2):'Unpriced')]);
   return {history,remaining:remainingFuel_(book)};
 }
-const FUEL_VERSION = '1.6.4';
+const FUEL_VERSION = '1.6.5';
 function releaseNotes_(){
  return {
+  '1.6.5':'Use Help → Send feedback to report a bug or request a feature without a GitHub account.',
   '1.6.4':'Help is now built in. Use the topic index and close the guide to continue an unfinished entry.',
   '1.6.3':'Tank dips can restore missing formulas in empty reconciliation cells.'
  }[FUEL_VERSION];
@@ -284,6 +343,7 @@ function checkFuelHelp(){
  for(let i=1;i<=7;i++){
   if(!guide.includes('id="p'+i+'"')||!guide.includes('href="#p'+i+'"'))throw Error('Missing Help topic '+i);
  }
+ if(!guide.includes('Send to GitHub')||!guide.includes('Send feedback'))throw Error('Missing feedback instructions');
  if(!guide.includes(releaseNotes_())||!guide.includes('What’s new in '+FUEL_VERSION))throw Error('Help version mismatch');
  console.log('Help checked for '+FUEL_VERSION);
 }
@@ -365,7 +425,9 @@ function helpMarkup_(){
 <tr><td data-label="What you see">No remaining fuel figure</td><td data-label="What to do">Check for a valid closing dip and a numeric Dashboard B14 result. Refresh the phone.</td></tr>
 <tr><td data-label="What you see">Closing dip already exists</td><td data-label="What to do">Check Recent dips. Correct the existing row in Tank Reconciliation if needed.</td></tr>
 <tr><td data-label="What you see">Dip not saved or a C:G error</td><td data-label="What to do">Check Recent dips first. Versions 1.6.3 and later restore missing formulas in blank cells on the target row. An administrator should check the indicated cells, headings A4:H4 and permissions before retrying.</td></tr>
-<tr><td data-label="What you see">PDF unavailable</td><td data-label="What to do">Check the date and connection. Refresh the report and export again. Wait for the download link.</td></tr></table></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>05 / 07</span></footer></section>
+<tr><td data-label="What you see">PDF unavailable</td><td data-label="What to do">Check the date and connection. Refresh the report and export again. Wait for the download link.</td></tr></table>
+<h2>Send feedback</h2><p>Sign in to Fuel Log and tap <b>Help → Send feedback</b>. Choose <b>Bug report</b> or <b>Feature request</b>. Enter a title and describe the steps and expected result, or explain the change you need. Leave out credentials and private records.</p>
+<p>Tap <b>Send to GitHub</b> once. The private Fuel Log repository receives your text and app version. Keep the issue number. If delivery is uncertain, ask the owner to check before resubmitting. If feedback is disconnected, contact the owner.</p></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>05 / 07</span></footer></section>
 <section id="p6"><header><span>FUEL LOG &nbsp; / &nbsp; ${FUEL_VERSION}</span><span>HELP &amp; HOW-TO</span></header><main><h1>Spreadsheet reference</h1><small>Administrator guide • Eight tabs in the shared Google Sheets workbook</small>
 <h2>Correct an entry at its source</h2>
 <p>Find the original row by date, name or reference and litres. Edit only the relevant input cells. Refresh the phone and check the affected report. Preserve tab names, column order, formulas and hidden entry IDs.</p><table>
@@ -388,9 +450,10 @@ function helpMarkup_(){
 <li>In Apps Script, select <b>Deploy → New deployment → gear → Web app</b>. Choose <b>Execute as Me</b>. For access without Google sign-in, choose <b>Anyone</b> only if available and permitted. Click <b>Deploy</b>.</li>
 <li>Give trusted operators the web app URL ending in <b>/exec</b> and the code. Verify a real entry in its sheet and on a second phone. A separate installation starts empty with its own URL and code.</li></ol><aside><b>Keep the link and code private.</b> Anyone with both can submit entries, read recent records and export prices and references. Limit spreadsheet editing to trusted administrators. Use <b>Fuel app → Replace access code</b> and confirm to revoke the old code. Give the new code to current operators.</aside>
 <h2>Update an existing installation to ${FUEL_VERSION}</h2>
-<p><b>Versions 1.3, 1.4, 1.5.x and 1.6.0–1.6.3</b> · Check Fuel Log F:G are free or already labelled Reading and Unit. Move unrelated data first. Replace Code.gs and save. Empty headers are added on the first fill.</p>
+<p><b>Versions 1.3, 1.4, 1.5.x and 1.6.0–1.6.4</b> · Check Fuel Log F:G are free or already labelled Reading and Unit. Move unrelated data first. Replace Code.gs and save. Empty headers are added on the first fill.</p>
 <p><b>Version 1.2 only</b> · Check Machines B and Fuel Log E are empty. Replace Code.gs, save and run <b>upgradeFuelLog</b> once. Assign machine types in Machines B. Review earlier fills separately in Fuel Log E.</p>
 <p><b>For both paths</b> · Use <b>Deploy → Manage deployments → Edit → New version → Deploy</b> to retain the existing link. Refresh open phones. Never rerun initialiseFuelLog on an existing log.</p>
+<p><b>Optional feedback</b> · Follow INSTALL.md to authorise external requests and configure the private repository token in Script Properties. Never put the token in this workbook.</p>
 <p>If a stock sheet has no spare rows, extend it before retrying. For reference-column errors, check the reserved mobile ID columns on page 6. Preserve existing IDs.</p></main><footer><a href="#p1">QUICK START &amp; INDEX</a><span>07 / 07</span></footer></section>`;
 }
 function page_(){return `<!doctype html><html lang="en-AU"><head><style>
@@ -429,10 +492,25 @@ header h1{margin-right:auto}
 #guideBar{display:flex;align-items:center;gap:10px;background:#00654e;color:white;padding:8px 12px}
 #guideBar strong{margin-right:auto}
 #guideBody{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;overflow-wrap:anywhere}
+#feedbackBar{padding:8px 12px;background:white;border-bottom:1px solid #dce6df}
+#feedbackOpen,#feedbackSend{width:100%;min-height:44px}
+#feedbackForm{overflow:auto;overscroll-behavior:contain;padding:0 18px 18px;background:white;flex:1;min-height:0}
+#feedbackForm textarea{display:block;width:100%;font:16px system-ui;min-height:110px;resize:vertical;border:1px solid #bccdc6;border-radius:10px;color:inherit;padding:12px;margin-top:6px}
+#feedbackStatus{font-weight:600;margin:12px 0}
 body:has(#guide[open]){overflow:hidden}
 @media(max-width:360px){header h1{font-size:23px}header{gap:5px}}
 </style></head><body>
-<dialog id="guide" aria-labelledby="guideTitle"><div id="guideBar"><strong id="guideTitle">Help · v${FUEL_VERSION}</strong><button type="button" class="alt" id="guideIndex">Index</button><button type="button" class="alt" id="guideClose" autofocus>Close</button></div><div id="guideBody" tabindex="0"></div></dialog>
+<dialog id="guide" aria-labelledby="guideTitle"><div id="guideBar"><strong id="guideTitle">Help · v${FUEL_VERSION}</strong><button type="button" class="alt" id="guideIndex">Index</button><button type="button" class="alt" id="guideClose" autofocus>Close</button></div><div id="feedbackBar"><button type="button" id="feedbackOpen" aria-expanded="false" aria-controls="feedbackForm">Send feedback</button></div>
+<form id="feedbackForm" hidden>
+<h2>Report a bug or request a feature</h2>
+<p id="feedbackIntro">Your report and app version go to the private Runtech-AU/Fuel-Log GitHub repository. Leave out names, access codes, private links and fuel records.</p>
+<fieldset id="feedbackFields">
+<label>Type<select id="feedbackType"><option value="bug">Bug report</option><option value="feature">Feature request</option></select></label>
+<label>Title<input id="feedbackTitle" required maxlength="100" placeholder="Short summary"></label>
+<label>Details<textarea id="feedbackDetails" rows="5" required maxlength="2500"></textarea></label>
+<button id="feedbackSend" type="submit">Send to GitHub</button></fieldset>
+<p id="feedbackStatus" role="status"></p></form>
+<div id="guideBody" tabindex="0"></div></dialog>
 <template id="guideContent">${helpMarkup_()}</template>
 <main><header><h1>Fuel Log</h1><button type="button" class="alt" id="guideOpen" aria-haspopup="dialog">Help</button><button class="alt" id="exit" hidden>Sign out</button></header>
 <p id="estimate" hidden aria-live="polite" style="font-size:17px">Est. Remaining fuel: <strong id="balance" style="color:#c40000;font-size:21px;font-weight:800"></strong>L</p>
@@ -496,12 +574,50 @@ function showEstimate(v){
 }
 function note(t){el('message').textContent=t}
 let kind='fill',stockKey='',stockId='';
+const fbForm=el('feedbackForm'),fbOpen=el('feedbackOpen'),fbFields=el('feedbackFields'),fbStatus=el('feedbackStatus');
+let fbPending=false,fbId='',fbKey='',fbSession=0;
+function feedbackPanel(open){
+ fbForm.hidden=!open;el('guideBody').hidden=open;
+ fbOpen.textContent=open?'Back to Help':'Send feedback';
+ fbOpen.setAttribute('aria-expanded',String(open));
+ if(open){
+  fbFields.hidden=!ready;
+  el('feedbackIntro').hidden=!ready;
+  if(!ready)fbStatus.textContent='Close Help and sign in to Fuel Log to send feedback.';
+  else if(!fbId&&!fbPending&&!fbStatus.textContent.startsWith('Sent'))fbStatus.textContent='';
+  fbForm.scrollTop=0;
+ }
+}
+fbOpen.onclick=()=>feedbackPanel(fbForm.hidden);
+const fbHint=()=>{el('feedbackDetails').placeholder=el('feedbackType').value==='bug'?'What did you do? What happened and what did you expect?':'What would you like to do? How would it help?'};
+el('feedbackType').onchange=fbHint;fbHint();
+fbForm.oninput=()=>{if(!fbPending)fbStatus.textContent=''};
+fbForm.onsubmit=e=>{
+ e.preventDefault();
+ if(!ready||fbPending)return;
+ const data={kind:el('feedbackType').value,title:el('feedbackTitle').value.trim(),details:el('feedbackDetails').value.trim()};
+ if(!data.title||!data.details){fbStatus.textContent='Enter a title and details.';return}
+ const key=JSON.stringify(data),session=fbSession;
+ if(key!==fbKey){fbId=crypto.randomUUID();fbKey=key}
+ fbFields.disabled=fbPending=true;fbStatus.textContent='Sending…';
+ function finish(r){
+  if(session!==fbSession)return;
+  fbFields.disabled=fbPending=false;
+  if(r&&r.denied){signout();feedbackPanel(true);return}
+  if(r&&r.number){
+   fbForm.reset();fbHint();fbId=fbKey='';
+   fbStatus.textContent='Sent. GitHub issue #'+r.number+' created. Keep this number for follow-up.';
+  }else fbStatus.textContent=r&&r.error||'Delivery unconfirmed. Retry unchanged or ask the owner to check GitHub.';
+ }
+ google.script.run.withFailureHandler(()=>finish(null)).withSuccessHandler(finish)
+  .fuelRequest(el('code').value.trim(),'feedback',{...data,id:fbId})
+};
 const sd=el('stockDay'),sq=el('stockQty'),sp=el('price'),st=el('detail');
 {
  const dialog=el('guide'),body=el('guideBody'),root=body.attachShadow({mode:'open'});
  root.append(el('guideContent').content.cloneNode(true));
- const index=()=>{body.scrollTop=0;body.focus({preventScroll:true})};
- el('guideOpen').onclick=()=>{dialog.showModal();body.scrollTop=0};
+ const index=()=>{feedbackPanel(false);body.scrollTop=0;body.focus({preventScroll:true})};
+ el('guideOpen').onclick=()=>{dialog.showModal();body.scrollTop=0;if(!fbForm.hidden)feedbackPanel(true)};
  el('guideClose').onclick=()=>dialog.close();
  el('guideIndex').onclick=index;
  root.addEventListener('click',event=>{
@@ -565,6 +681,7 @@ function stockCall(save,quiet=false){
  }).fuelRequest(el('code').value.trim(),save?kind:(kind==='dip'?'readDip':'readDelivery'),save?data:{})
 }
 function signout(){
+ fbSession++;fbForm.reset();fbHint();fbId=fbKey=fbStatus.textContent='';fbPending=fbFields.disabled=false;feedbackPanel(false);
  showEstimate(null);
  displayKind('fill');stockKey='';prevMachine=null;machineTypes.clear();cat.value='';el('usageRows').replaceChildren();el('byMachine').replaceChildren();
  ready=false;el('app').hidden=true;el('gate').hidden=false;el('exit').hidden=true;
