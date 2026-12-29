@@ -1,0 +1,9 @@
+.clasp.json
+.clasprc.json
+.env*
+*.csv
+*.xlsx
+*.ods
+credentials*.json
+token*.json
+.DS_Store
